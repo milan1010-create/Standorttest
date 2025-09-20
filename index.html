@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Standortfreigabe — Uni-Test</title>
+  <style>body{font-family:system-ui,Arial;margin:18px;max-width:720px}button{padding:10px 14px}</style>
+</head>
+<body>
+  <h1>Standortfreigabe — Uni-Test</h1>
+  <p>Nur klicken, wenn du schriftlich zugestimmt hast.</p>
+  <label><input id="consent" type="checkbox"> Ich bestätige schriftliche Einwilligung.</label>
+  <div style="margin-top:12px">
+    <button id="sendBtn">Standort jetzt senden</button>
+  </div>
+  <p id="status" style="margin-top:12px;color:#222"></p>
+  <pre id="payload" style="background:#f6f6f6;padding:10px;border-radius:6px;display:none"></pre>
+
+  <script>
+    const REPORT_URL = "https://webhook.site/bacdd8a4-84d5-4b86-be8d-04b1a250fb37";
+    const btn = document.getElementById('sendBtn');
+    const status = document.getElementById('status');
+    const payloadPre = document.getElementById('payload');
+
+    btn.addEventListener('click', () => {
+      status.textContent = '';
+      payloadPre.style.display = 'none';
+      if (!document.getElementById('consent').checked) {
+        status.textContent = 'Bitte zuerst die Einwilligung bestätigen.';
+        return;
+      }
+      if (!('geolocation' in navigator)) {
+        status.textContent = 'Geolocation wird vom Browser nicht unterstützt.';
+        return;
+      }
+      status.textContent = 'Standort wird angefragt — bitte erlauben.';
+      navigator.geolocation.getCurrentPosition(async (pos) => {
+        const payload = {
+          timestamp: new Date().toISOString(),
+          latitude: pos.coords.latitude,
+          longitude: pos.coords.longitude,
+          accuracy: pos.coords.accuracy
+        };
+        payloadPre.textContent = JSON.stringify(payload, null, 2);
+        payloadPre.style.display = 'block';
+        try {
+          await fetch(REPORT_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          status.textContent = 'Standort gesendet. Danke!';
+        } catch (e) {
+          status.textContent = 'Fehler beim Senden: ' + e.message;
+        }
+      }, (err) => {
+        status.textContent = 'Standort-Fehler: ' + err.message;
+      }, { enableHighAccuracy: true, timeout: 20000 });
+    });
+  </script>
+</body>
+</html>
